@@ -140,6 +140,17 @@ panels += [
        desc="Farbflächen gelten für SC-QAM. Der OFDMA-Kanal (1,6-MHz-Bezug) liegt systembedingt rund 6 dB tiefer."),
 ]
 y += 9
+PROF = 'SELECT count("text") FROM "modem_events" WHERE $timeFilter AND "text" =~ /{} profile assignment/ GROUP BY time(1h) fill(0)'
+panels += [
+    ts("Profilwechsel je Stunde", [
+        tgt(PROF.format("US"), "A", alias="Upstream (OFDMA)"),
+        tgt(PROF.format("DS"), "B", alias="Downstream (OFDM)"),
+    ], 0, y, 24, h=7, draw="bars", decimals=0, mn=0,
+       desc="Wie oft das CMTS das Modulationsprofil wechselt (Meldung 'profile assignment change'). Einzelne Wechsel sind normal; "
+            "dauerndes Hin- und Herschalten (z. B. > 5 je Stunde) heißt, die Kanalqualität liegt an einer Profilschwelle. "
+            "Hängt davon ab, dass das Ereignisprotokoll des Modems alle Meldungen enthält (Abfrage alle EVENT_INTERVAL Sekunden)."),
+]
+y += 7
 panels += [
     ts("Temperatur (°C)", [tgt(f'SELECT mean("temperature_c") {S} GROUP BY time($__interval) fill(none)', alias="Board")], 0, y, 8, h=7, unit="celsius"),
     ts("Abfrage: Dauer (s) und Erfolg", [
@@ -157,7 +168,7 @@ dash = {
                   "type": "datasource", "pluginId": "influxdb", "pluginName": "InfluxDB"}],
     "__requires": [{"type": "datasource", "id": "influxdb", "name": "InfluxDB", "version": "1.0.0"}],
     "title": "Kabelmodem (DOCSIS)", "uid": "kabelmodem-docsis", "tags": ["docsis", "modem", "vodafone"],
-    "timezone": "browser", "editable": True, "refresh": "1m", "schemaVersion": 39, "version": 3,
+    "timezone": "browser", "editable": True, "refresh": "1m", "schemaVersion": 39, "version": 4,
     "time": {"from": "now-24h", "to": "now"}, "graphTooltip": 1,
     "annotations": {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"}, "enable": True, "hide": True,
                               "iconColor": "rgba(0, 211, 255, 1)", "name": "Annotations & Alerts", "type": "dashboard"},

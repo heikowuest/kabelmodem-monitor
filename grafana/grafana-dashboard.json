@@ -28,7 +28,7 @@
   "editable": true,
   "refresh": "1m",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "time": {
     "from": "now-24h",
     "to": "now"
@@ -1613,7 +1613,7 @@
     {
       "id": 20,
       "type": "timeseries",
-      "title": "Temperatur (°C)",
+      "title": "Profilwechsel je Stunde",
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
@@ -1621,6 +1621,96 @@
       "gridPos": {
         "x": 0,
         "y": 43,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT count(\"text\") FROM \"modem_events\" WHERE $timeFilter AND \"text\" =~ /US profile assignment/ GROUP BY time(1h) fill(0)",
+          "resultFormat": "time_series",
+          "alias": "Upstream (OFDMA)"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT count(\"text\") FROM \"modem_events\" WHERE $timeFilter AND \"text\" =~ /DS profile assignment/ GROUP BY time(1h) fill(0)",
+          "resultFormat": "time_series",
+          "alias": "Downstream (OFDM)"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "pointSize": 3,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "description": "Wie oft das CMTS das Modulationsprofil wechselt (Meldung 'profile assignment change'). Einzelne Wechsel sind normal; dauerndes Hin- und Herschalten (z. B. > 5 je Stunde) heißt, die Kanalqualität liegt an einer Profilschwelle. Hängt davon ab, dass das Ereignisprotokoll des Modems alle Meldungen enthält (Abfrage alle EVENT_INTERVAL Sekunden)."
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Temperatur (°C)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 50,
         "w": 8,
         "h": 7
       },
@@ -1688,7 +1778,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "type": "timeseries",
       "title": "Abfrage: Dauer (s) und Erfolg",
       "datasource": {
@@ -1697,7 +1787,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 43,
+        "y": 50,
         "w": 8,
         "h": 7
       },
@@ -1776,7 +1866,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "type": "timeseries",
       "title": "Gelockte Kanäle",
       "datasource": {
@@ -1785,7 +1875,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 43,
+        "y": 50,
         "w": 8,
         "h": 7
       },
