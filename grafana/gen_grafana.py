@@ -148,8 +148,10 @@ panels += [
     ], 0, y, 24, h=7, draw="bars", decimals=0, mn=0,
        desc="Wie oft das CMTS das Modulationsprofil wechselt (Meldung 'profile assignment change'). Einzelne Wechsel sind normal; "
             "dauerndes Hin- und Herschalten (z. B. > 5 je Stunde) heißt, die Kanalqualität liegt an einer Profilschwelle. "
-            "Hängt davon ab, dass das Ereignisprotokoll des Modems alle Meldungen enthält (Abfrage alle EVENT_INTERVAL Sekunden)."),
+            "Hängt davon ab, dass das Ereignisprotokoll des Modems alle Meldungen enthält (Abfrage alle EVENT_INTERVAL Sekunden). "
+            "Zeigt immer mindestens die letzten 24 Stunden, weil Stundenwerte in kurzen Zeiträumen nicht sichtbar wären."),
 ]
+panels[-1]["timeFrom"] = "24h"
 y += 7
 CAP = 'SELECT last("{f}") {S} GROUP BY time($__interval) fill(none)'
 CAP_DESC = ("Rechnerische Nettokapazität der gelockten Kanäle, gestapelt (Schätzung im Collector). Sie teilt sich das ganze "
@@ -159,7 +161,7 @@ panels += [
     ts("Kanalkapazität Downstream (geschätzt)", [
         tgt(CAP.format(f="cap_ds_scqam_mbps", S=S), "A", alias="SC-QAM"),
         tgt(CAP.format(f="cap_ds_ofdm_mbps", S=S), "B", alias="OFDM"),
-    ], 0, y, 12, h=7, unit="Mbits", decimals=0, stack=True, mn=0, desc=CAP_DESC),
+    ], 0, y, 12, h=7, unit="Mbits", decimals=2, stack=True, mn=0, desc=CAP_DESC),
     ts("Kanalkapazität Upstream (geschätzt)", [
         tgt(CAP.format(f="cap_us_scqam_mbps", S=S), "A", alias="SC-QAM"),
         tgt(CAP.format(f="cap_us_ofdma_mbps", S=S), "B", alias="OFDMA"),
@@ -183,7 +185,7 @@ dash = {
                   "type": "datasource", "pluginId": "influxdb", "pluginName": "InfluxDB"}],
     "__requires": [{"type": "datasource", "id": "influxdb", "name": "InfluxDB", "version": "1.0.0"}],
     "title": "Kabelmodem (DOCSIS)", "uid": "kabelmodem-docsis", "tags": ["docsis", "modem", "vodafone"],
-    "timezone": "browser", "editable": True, "refresh": "1m", "schemaVersion": 39, "version": 5,
+    "timezone": "browser", "editable": True, "refresh": "1m", "schemaVersion": 39, "version": 6,
     "time": {"from": "now-24h", "to": "now"}, "graphTooltip": 1,
     "annotations": {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"}, "enable": True, "hide": True,
                               "iconColor": "rgba(0, 211, 255, 1)", "name": "Annotations & Alerts", "type": "dashboard"},

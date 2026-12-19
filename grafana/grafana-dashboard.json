@@ -28,7 +28,7 @@
   "editable": true,
   "refresh": "1m",
   "schemaVersion": 39,
-  "version": 5,
+  "version": 6,
   "time": {
     "from": "now-24h",
     "to": "now"
@@ -1698,7 +1698,8 @@
         },
         "overrides": []
       },
-      "description": "Wie oft das CMTS das Modulationsprofil wechselt (Meldung 'profile assignment change'). Einzelne Wechsel sind normal; dauerndes Hin- und Herschalten (z. B. > 5 je Stunde) heißt, die Kanalqualität liegt an einer Profilschwelle. Hängt davon ab, dass das Ereignisprotokoll des Modems alle Meldungen enthält (Abfrage alle EVENT_INTERVAL Sekunden)."
+      "description": "Wie oft das CMTS das Modulationsprofil wechselt (Meldung 'profile assignment change'). Einzelne Wechsel sind normal; dauerndes Hin- und Herschalten (z. B. > 5 je Stunde) heißt, die Kanalqualität liegt an einer Profilschwelle. Hängt davon ab, dass das Ereignisprotokoll des Modems alle Meldungen enthält (Abfrage alle EVENT_INTERVAL Sekunden). Zeigt immer mindestens die letzten 24 Stunden, weil Stundenwerte in kurzen Zeiträumen nicht sichtbar wären.",
+      "timeFrom": "24h"
     },
     {
       "id": 21,
@@ -1752,7 +1753,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "Mbits",
-          "decimals": 0,
+          "decimals": 2,
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
