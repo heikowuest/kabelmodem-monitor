@@ -22,7 +22,9 @@ Measurements:
   modem_status   fields: ok, poll_duration_s, uptime_s, temperature_c, network_access,
                          ds_channels, ds_ofdm_channels, us_channels, us_ofdma_channels,
                          ds_locked, us_locked, ds_power_min/max, ds_snr_min, ofdm_mer_min,
-                         us_power_min/max, uncorrectables_total, corrected_total_scqam
+                         us_power_min/max, uncorrectables_total, corrected_total_scqam,
+                         cap_ds_scqam_mbps, cap_ds_ofdm_mbps, cap_us_scqam_mbps, cap_us_ofdma_mbps
+                         (rechnerische Nettokapazität der gelockten Kanäle in Mbit/s, geschätzt; siehe capacity())
                  tags: firmware
   modem_events   tags: level, event_id   fields: text, count, level_num
                  (Zeitstempel = "Last Time" aus dem Ereignisprotokoll, Ortszeit des Hosts)
@@ -46,6 +48,11 @@ INFLUX_URL = os.environ.get("INFLUX_URL", "http://localhost:8086").rstrip("/")
 INFLUX_DB = os.environ.get("INFLUX_DB", "modem")
 INTERVAL = max(15, int(os.environ.get("INTERVAL", "60")))
 EVENT_INTERVAL = max(60, int(os.environ.get("EVENT_INTERVAL", "300")))
+# Annahmen für die Kapazitätsschätzung: das Modem meldet die QAM-Stufe von OFDM, OFDMA
+# und den SC-QAM-Upstreams ("ATDMA") nicht.
+OFDM_QAM = int(os.environ.get("OFDM_QAM", "1024"))
+OFDMA_QAM = int(os.environ.get("OFDMA_QAM", "256"))
+US_QAM = int(os.environ.get("US_QAM", "64"))
 
 
 def log(msg: str) -> None:
@@ -322,6 +329,44 @@ def chan(c):
     return c["ch"].zfill(3) if (c["ch"] or "").isdigit() else c["ch"]
 
 
+def qam_bits(mod, default: int) -> int:
+    m = re.search(r"(\d+)\s*-?\s*QAM|QAM\s*-?\s*(\d+)", mod or "", re.I)
+    q = int(m.group(1) or m.group(2)) if m else default
+    return max(1, q.bit_length() - 1)
+
+
+def capacity(ds: list, us: list) -> dict:
+    """Rechnerische Nettokapazität der gelockten Kanäle in Mbit/s (Schätzung).
+
+    SC-QAM Downstream (EuroDOCSIS, 8 MHz): 6,952 MBd x Bit/Symbol x 188/204 (Reed-Solomon)
+      -> 256QAM ~51 Mbit/s je Kanal.
+    SC-QAM Upstream (ATDMA): Symbolrate = Kanalbreite / 1,25, ~12 % Overhead (FEC, Präambel)
+      -> 6,4 MHz bei 64QAM ~27 Mbit/s.
+    OFDM / OFDMA: Kanalbreite x Bit/Symbol x Wirkungsgrad (Schutzträger, Zyklisches Präfix,
+      Piloten, LDPC): 0,82 im Downstream, 0,75 im Upstream.
+    Die Kapazität teilt sich das ganze Netzsegment; sie ist nicht die gebuchte Geschwindigkeit.
+    """
+    def mhz(c, default):
+        return (c["width"] / 1e6) if c.get("width") else default
+
+    cap = {"cap_ds_scqam_mbps": 0.0, "cap_ds_ofdm_mbps": 0.0, "cap_us_scqam_mbps": 0.0, "cap_us_ofdma_mbps": 0.0}
+    for c in ds:
+        if not c["locked"]:
+            continue
+        if c["ofdm"]:
+            cap["cap_ds_ofdm_mbps"] += mhz(c, 0) * qam_bits(None, OFDM_QAM) * 0.82
+        else:
+            cap["cap_ds_scqam_mbps"] += 6.952 * qam_bits(c["mod"], 256) * 188 / 204
+    for c in us:
+        if not c["locked"]:
+            continue
+        if c["ofdm"]:
+            cap["cap_us_ofdma_mbps"] += mhz(c, 0) * qam_bits(None, OFDMA_QAM) * 0.75
+        else:
+            cap["cap_us_scqam_mbps"] += mhz(c, 6.4) / 1.25 * qam_bits(c["mod"], US_QAM) * 0.88
+    return {k: round(v, 1) for k, v in cap.items()}
+
+
 def poll(modem: Modem, with_events: bool) -> list:
     ts = int(time.time())
     t0 = time.time()
@@ -370,6 +415,7 @@ def poll(modem: Modem, with_events: bool) -> list:
         "us_power_min": mn(usq, "power"), "us_power_max": mx(usq, "power"),
         "uncorrectables_total": int(sum(c["uncorr"] or 0 for c in ds)),
         "corrected_total_scqam": int(sum(c["corr"] or 0 for c in dsq)),
+        **capacity(ds, us),
     }, ts))
 
     if with_events:

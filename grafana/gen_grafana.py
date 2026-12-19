@@ -51,7 +51,7 @@ def bars(title, meas, field, x, y, w, th, unit, mn, mx, other_type, other_props,
     return p
 
 def ts(title, targets, x, y, w, h=9, unit="none", th=None, th_style="off", draw="line", stack=False, mn=None, mx=None, desc=None, decimals=1):
-    custom = {"drawStyle": draw, "lineWidth": 1, "fillOpacity": 80 if draw == "bars" else 0, "pointSize": 3,
+    custom = {"drawStyle": draw, "lineWidth": 1, "fillOpacity": 80 if draw == "bars" else (35 if stack else 0), "pointSize": 3,
               "showPoints": "never", "spanNulls": False, "lineInterpolation": "linear",
               "thresholdsStyle": {"mode": th_style}, "stacking": {"mode": "normal" if stack else "none", "group": "A"},
               "axisPlacement": "auto", "barAlignment": 0, "gradientMode": "none"}
@@ -151,6 +151,21 @@ panels += [
             "Hängt davon ab, dass das Ereignisprotokoll des Modems alle Meldungen enthält (Abfrage alle EVENT_INTERVAL Sekunden)."),
 ]
 y += 7
+CAP = 'SELECT last("{f}") {S} GROUP BY time($__interval) fill(none)'
+CAP_DESC = ("Rechnerische Nettokapazität der gelockten Kanäle, gestapelt (Schätzung im Collector). Sie teilt sich das ganze "
+            "Netzsegment und ist nicht die gebuchte Geschwindigkeit. OFDM/OFDMA-Modulation ist angenommen "
+            "(OFDM_QAM/OFDMA_QAM in der env-Datei), weil das Modem sie nicht meldet. Ein Einbruch heißt: Kanäle verloren.")
+panels += [
+    ts("Kanalkapazität Downstream (geschätzt)", [
+        tgt(CAP.format(f="cap_ds_scqam_mbps", S=S), "A", alias="SC-QAM"),
+        tgt(CAP.format(f="cap_ds_ofdm_mbps", S=S), "B", alias="OFDM"),
+    ], 0, y, 12, h=7, unit="Mbits", decimals=0, stack=True, mn=0, desc=CAP_DESC),
+    ts("Kanalkapazität Upstream (geschätzt)", [
+        tgt(CAP.format(f="cap_us_scqam_mbps", S=S), "A", alias="SC-QAM"),
+        tgt(CAP.format(f="cap_us_ofdma_mbps", S=S), "B", alias="OFDMA"),
+    ], 12, y, 12, h=7, unit="Mbits", decimals=0, stack=True, mn=0, desc=CAP_DESC),
+]
+y += 7
 panels += [
     ts("Temperatur (°C)", [tgt(f'SELECT mean("temperature_c") {S} GROUP BY time($__interval) fill(none)', alias="Board")], 0, y, 8, h=7, unit="celsius"),
     ts("Abfrage: Dauer (s) und Erfolg", [
@@ -168,7 +183,7 @@ dash = {
                   "type": "datasource", "pluginId": "influxdb", "pluginName": "InfluxDB"}],
     "__requires": [{"type": "datasource", "id": "influxdb", "name": "InfluxDB", "version": "1.0.0"}],
     "title": "Kabelmodem (DOCSIS)", "uid": "kabelmodem-docsis", "tags": ["docsis", "modem", "vodafone"],
-    "timezone": "browser", "editable": True, "refresh": "1m", "schemaVersion": 39, "version": 4,
+    "timezone": "browser", "editable": True, "refresh": "1m", "schemaVersion": 39, "version": 5,
     "time": {"from": "now-24h", "to": "now"}, "graphTooltip": 1,
     "annotations": {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"}, "enable": True, "hide": True,
                               "iconColor": "rgba(0, 211, 255, 1)", "name": "Annotations & Alerts", "type": "dashboard"},

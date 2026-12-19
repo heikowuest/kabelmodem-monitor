@@ -28,7 +28,7 @@
   "editable": true,
   "refresh": "1m",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "time": {
     "from": "now-24h",
     "to": "now"
@@ -1703,7 +1703,7 @@
     {
       "id": 21,
       "type": "timeseries",
-      "title": "Temperatur (°C)",
+      "title": "Kanalkapazität Downstream (geschätzt)",
       "datasource": {
         "type": "influxdb",
         "uid": "${DS_INFLUXDB}"
@@ -1711,6 +1711,186 @@
       "gridPos": {
         "x": 0,
         "y": 50,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"cap_ds_scqam_mbps\") FROM \"modem_status\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "SC-QAM"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"cap_ds_ofdm_mbps\") FROM \"modem_status\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "OFDM"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 35,
+            "pointSize": 3,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "description": "Rechnerische Nettokapazität der gelockten Kanäle, gestapelt (Schätzung im Collector). Sie teilt sich das ganze Netzsegment und ist nicht die gebuchte Geschwindigkeit. OFDM/OFDMA-Modulation ist angenommen (OFDM_QAM/OFDMA_QAM in der env-Datei), weil das Modem sie nicht meldet. Ein Einbruch heißt: Kanäle verloren."
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Kanalkapazität Upstream (geschätzt)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 50,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "A",
+          "rawQuery": true,
+          "query": "SELECT last(\"cap_us_scqam_mbps\") FROM \"modem_status\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "SC-QAM"
+        },
+        {
+          "datasource": {
+            "type": "influxdb",
+            "uid": "${DS_INFLUXDB}"
+          },
+          "refId": "B",
+          "rawQuery": true,
+          "query": "SELECT last(\"cap_us_ofdma_mbps\") FROM \"modem_status\" WHERE $timeFilter GROUP BY time($__interval) fill(none)",
+          "resultFormat": "time_series",
+          "alias": "OFDMA"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Mbits",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 35,
+            "pointSize": 3,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "description": "Rechnerische Nettokapazität der gelockten Kanäle, gestapelt (Schätzung im Collector). Sie teilt sich das ganze Netzsegment und ist nicht die gebuchte Geschwindigkeit. OFDM/OFDMA-Modulation ist angenommen (OFDM_QAM/OFDMA_QAM in der env-Datei), weil das Modem sie nicht meldet. Ein Einbruch heißt: Kanäle verloren."
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Temperatur (°C)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "${DS_INFLUXDB}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 57,
         "w": 8,
         "h": 7
       },
@@ -1778,7 +1958,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 24,
       "type": "timeseries",
       "title": "Abfrage: Dauer (s) und Erfolg",
       "datasource": {
@@ -1787,7 +1967,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 50,
+        "y": 57,
         "w": 8,
         "h": 7
       },
@@ -1866,7 +2046,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 25,
       "type": "timeseries",
       "title": "Gelockte Kanäle",
       "datasource": {
@@ -1875,7 +2055,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 50,
+        "y": 57,
         "w": 8,
         "h": 7
       },
